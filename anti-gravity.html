@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flawed Anti-Gravity</title>
+  <meta name="description" content="Interface elements with flawed anti-gravity physics — floating, drifting, wobbling weightlessness.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-deep: #08080f;
+      --bg-mid: #0e0e1a;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-hover: rgba(255, 255, 255, 0.07);
+      --border: rgba(255, 255, 255, 0.06);
+      --border-glow: rgba(130, 120, 255, 0.15);
+      --text-primary: #e8e6f0;
+      --text-secondary: rgba(232, 230, 240, 0.55);
+      --accent-violet: #8b7cf8;
+      --accent-cyan: #56d4e0;
+      --accent-rose: #f472b6;
+      --accent-amber: #f6b352;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* ── Cosmic background ── */
+    .cosmos {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .cosmos::before {
+      content: '';
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139, 124, 248, 0.08) 0%, transparent 70%);
+      top: -200px;
+      right: -100px;
+      animation: nebula-drift 25s ease-in-out infinite alternate;
+    }
+
+    .cosmos::after {
+      content: '';
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(86, 212, 224, 0.06) 0%, transparent 70%);
+      bottom: -150px;
+      left: -100px;
+      animation: nebula-drift 30s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes nebula-drift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, -30px) scale(1.1); }
+      100% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    canvas#stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Main stage ── */
+    .stage {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── Title overlay ── */
+    .title-overlay {
+      position: fixed;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .title-overlay h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 500;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .title-overlay p {
+      font-size: 0.75rem;
+      color: rgba(232, 230, 240, 0.3);
+      letter-spacing: 0.12em;
+    }
+
+    /* ── Floating element base ── */
+    .floater {
+      position: absolute;
+      will-change: transform;
+      cursor: default;
+      transition: box-shadow 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .floater:hover {
+      box-shadow: 0 0 40px rgba(139, 124, 248, 0.12), 0 0 80px rgba(139, 124, 248, 0.05);
+    }
+
+    /* ── Card floater ── */
+    .card-floater {
+      background: var(--surface);
+      backdrop-filter: blur(24px) saturate(130%);
+      -webkit-backdrop-filter: blur(24px) saturate(130%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      width: 240px;
+    }
+
+    .card-floater .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      margin-bottom: 16px;
+    }
+
+    .card-floater .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .card-floater .card-desc {
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* ── Pill floater ── */
+    .pill-floater {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .pill-floater .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Stat floater ── */
+    .stat-floater {
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      text-align: center;
+      min-width: 130px;
+    }
+
+    .stat-floater .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-violet), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+    }
+
+    .stat-floater .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Orb floater ── */
+    .orb-floater {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    /* ── Ring floater ── */
+    .ring-floater {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 1.5px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-floater .ring-inner {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+    }
+
+    /* ── Accent colors for icons/orbs ── */
+    .accent-violet { background: rgba(139, 124, 248, 0.12); border-color: rgba(139, 124, 248, 0.2); }
+    .accent-cyan { background: rgba(86, 212, 224, 0.10); border-color: rgba(86, 212, 224, 0.18); }
+    .accent-rose { background: rgba(244, 114, 182, 0.10); border-color: rgba(244, 114, 182, 0.18); }
+    .accent-amber { background: rgba(246, 179, 82, 0.10); border-color: rgba(246, 179, 82, 0.18); }
+
+    .ring-violet { border-color: rgba(139, 124, 248, 0.12); }
+    .ring-violet .ring-inner { background: rgba(139, 124, 248, 0.08); }
+    .ring-cyan { border-color: rgba(86, 212, 224, 0.10); }
+    .ring-cyan .ring-inner { background: rgba(86, 212, 224, 0.06); }
+    .ring-rose { border-color: rgba(244, 114, 182, 0.10); }
+    .ring-rose .ring-inner { background: rgba(244, 114, 182, 0.06); }
+
+    .dot-violet { background: var(--accent-violet); }
+    .dot-cyan { background: var(--accent-cyan); }
+    .dot-rose { background: var(--accent-rose); }
+    .dot-amber { background: var(--accent-amber); }
+
+    /* ── Bottom hint ── */
+    .hint {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-size: 0.68rem;
+      color: rgba(232, 230, 240, 0.2);
+      letter-spacing: 0.08em;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cosmos"></div>
+  <canvas id="stars"></canvas>
+
+  <div class="title-overlay">
+    <h1>Flawed Anti-Gravity</h1>
+    <p>imperfect weightlessness</p>
+  </div>
+
+  <div class="stage" id="stage">
+
+    <!-- Card: Gravity Well -->
+    <div class="floater card-floater" id="f-card1">
+      <div class="card-icon accent-violet">⬡</div>
+      <div class="card-title">Gravity Well</div>
+      <div class="card-desc">Spacetime curvature creates subtle oscillation patterns in nearby objects.</div>
+    </div>
+
+    <!-- Card: Dark Flow -->
+    <div class="floater card-floater" id="f-card2">
+      <div class="card-icon accent-cyan">◎</div>
+      <div class="card-title">Dark Flow</div>
+      <div class="card-desc">Matter drifts toward unseen attractors beyond the observable horizon.</div>
+    </div>
+
+    <!-- Card: Phase Shift -->
+    <div class="floater card-floater" id="f-card3">
+      <div class="card-icon accent-rose">△</div>
+      <div class="card-title">Phase Shift</div>
+      <div class="card-desc">Quantum coherence breaks down, causing unpredictable micro-rotations.</div>
+    </div>
+
+    <!-- Stat: Drift Rate -->
+    <div class="floater stat-floater" id="f-stat1">
+      <div class="stat-value">0.73°</div>
+      <div class="stat-label">Drift Rate</div>
+    </div>
+
+    <!-- Stat: Buoyancy -->
+    <div class="floater stat-floater" id="f-stat2">
+      <div class="stat-value">98.2</div>
+      <div class="stat-label">Buoyancy</div>
+    </div>
+
+    <!-- Pills -->
+    <div class="floater pill-floater" id="f-pill1">
+      <span class="pill-dot dot-violet"></span>Anti-Gravity Active
+    </div>
+
+    <div class="floater pill-floater" id="f-pill2">
+      <span class="pill-dot dot-cyan"></span>Drift Compensating
+    </div>
+
+    <div class="floater pill-floater" id="f-pill3">
+      <span class="pill-dot dot-rose"></span>Phase Unlocked
+    </div>
+
+    <!-- Orbs -->
+    <div class="floater orb-floater accent-violet" id="f-orb1">✦</div>
+    <div class="floater orb-floater accent-cyan" id="f-orb2">◈</div>
+    <div class="floater orb-floater accent-rose" id="f-orb3">✧</div>
+    <div class="floater orb-floater accent-amber" id="f-orb4">⟡</div>
+
+    <!-- Rings -->
+    <div class="floater ring-floater ring-violet" id="f-ring1"><div class="ring-inner"></div></div>
+    <div class="floater ring-floater ring-cyan" id="f-ring2"><div class="ring-inner"></div></div>
+    <div class="floater ring-floater ring-rose" id="f-ring3"><div class="ring-inner"></div></div>
+
+  </div>
+
+  <div class="hint">elements suspended in flawed anti-gravity</div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════
+       Starfield background
+    ═══════════════════════════════════════════════════ */
+    (() => {
+      const canvas = document.getElementById('stars');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        initStars();
+      }
+
+      function initStars() {
+        stars = [];
+        const count = Math.floor((canvas.width * canvas.height) / 8000);
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.2 + 0.2,
+            alpha: Math.random() * 0.4 + 0.05,
+            pulse: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.003 + 0.001
+          });
+        }
+      }
+
+      function drawStars(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(s => {
+          s.pulse += s.speed;
+          const a = s.alpha + Math.sin(s.pulse) * 0.15;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(200, 200, 240, ${Math.max(0, a)})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(drawStars);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      drawStars(0);
+    })();
+
+    /* ═══════════════════════════════════════════════════
+       Flawed Anti-Gravity Physics Engine
+    ═══════════════════════════════════════════════════ */
+    (() => {
+      /*
+        Each floater gets unique physics parameters so they
+        oscillate, drift, and wobble non-uniformly — like objects
+        suspended in a slowly churning viscous fluid.
+      */
+
+      const floaters = document.querySelectorAll('.floater');
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      /* ── Layout positions (spread across viewport) ── */
+      const layouts = [
+        // Cards
+        { x: 0.14, y: 0.30 },
+        { x: 0.50, y: 0.45 },
+        { x: 0.82, y: 0.28 },
+        // Stats
+        { x: 0.30, y: 0.72 },
+        { x: 0.72, y: 0.70 },
+        // Pills
+        { x: 0.08, y: 0.58 },
+        { x: 0.44, y: 0.15 },
+        { x: 0.88, y: 0.52 },
+        // Orbs
+        { x: 0.22, y: 0.14 },
+        { x: 0.68, y: 0.12 },
+        { x: 0.06, y: 0.82 },
+        { x: 0.92, y: 0.85 },
+        // Rings
+        { x: 0.38, y: 0.85 },
+        { x: 0.60, y: 0.80 },
+        { x: 0.78, y: 0.48 },
+      ];
+
+      /* ── Physics parameter generator ── */
+      function randomBetween(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      /* ── Custom cubic-bezier-like easing via multi-sine blending ── */
+      function organicWave(t, phaseOffset, freqMod) {
+        /*
+          Blend multiple sine waves at irrational frequency ratios
+          to create organic, never-exactly-repeating motion.
+          This mimics a custom cubic-bezier feel without CSS.
+        */
+        const a = Math.sin(t * 1.0 * freqMod + phaseOffset);
+        const b = Math.sin(t * 0.618 * freqMod + phaseOffset * 1.3) * 0.6;  // golden ratio freq
+        const c = Math.sin(t * 0.293 * freqMod + phaseOffset * 0.7) * 0.35; // irrational freq
+        const d = Math.sin(t * 1.447 * freqMod + phaseOffset * 2.1) * 0.15; // high-freq wobble
+        return (a + b + c + d) / 2.1; // normalize roughly to [-1, 1]
+      }
+
+      /* ── Create physics state for each floater ── */
+      const states = [];
+      floaters.forEach((el, i) => {
+        const layout = layouts[i] || { x: 0.5, y: 0.5 };
+
+        const state = {
+          el,
+          // Base position (center of element)
+          baseX: layout.x * vw,
+          baseY: layout.y * vh,
+
+          // Vertical oscillation (primary anti-gravity wobble)
+          yAmp: randomBetween(8, 22),           // pixels
+          yFreq: randomBetween(0.3, 0.7),        // speed multiplier
+          yPhase: randomBetween(0, Math.PI * 2),  // start offset
+
+          // Horizontal drift (liquid suspension)
+          xAmp: randomBetween(4, 14),
+          xFreq: randomBetween(0.2, 0.5),
+          xPhase: randomBetween(0, Math.PI * 2),
+
+          // Rotation drift (0.5° to 1°)
+          rotAmp: randomBetween(0.5, 1.0),       // degrees
+          rotFreq: randomBetween(0.15, 0.4),
+          rotPhase: randomBetween(0, Math.PI * 2),
+
+          // Secondary wobble layer (the "flaw" in anti-gravity)
+          wobbleAmp: randomBetween(2, 6),
+          wobbleFreq: randomBetween(0.8, 1.4),
+          wobblePhase: randomBetween(0, Math.PI * 2),
+
+          // Micro-jitter (subtle imperfection)
+          jitterScale: randomBetween(0.3, 1.2),
+
+          // Initial opacity for fade-in
+          opacity: 0,
+          fadeDelay: i * 120, // staggered entrance
+        };
+
+        // Position element at base position
+        el.style.left = `${state.baseX}px`;
+        el.style.top = `${state.baseY}px`;
+        el.style.transform = 'translate(-50%, -50%)';
+        el.style.opacity = '0';
+
+        states.push(state);
+      });
+
+      /* ── Animation loop ── */
+      let startTime = null;
+
+      function animate(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = (timestamp - startTime) / 1000; // seconds
+
+        states.forEach(state => {
+          const { el, baseX, baseY } = state;
+
+          // Fade in with stagger
+          const fadeProgress = Math.min(1, Math.max(0, (timestamp - startTime - state.fadeDelay) / 1200));
+          // Ease-out cubic for fade
+          state.opacity = 1 - Math.pow(1 - fadeProgress, 3);
+
+          // ── Vertical oscillation (primary float) ──
+          const yOffset = organicWave(elapsed, state.yPhase, state.yFreq) * state.yAmp;
+
+          // ── Horizontal drift (liquid suspension) ──
+          const xOffset = organicWave(elapsed, state.xPhase, state.xFreq) * state.xAmp;
+
+          // ── Rotation (gentle tilt as if in current) ──
+          const rotation = organicWave(elapsed, state.rotPhase, state.rotFreq) * state.rotAmp;
+
+          // ── Secondary wobble (the imperfection) ──
+          const wobbleY = Math.sin(elapsed * state.wobbleFreq * 2.17 + state.wobblePhase) * state.wobbleAmp;
+          const wobbleX = Math.cos(elapsed * state.wobbleFreq * 1.83 + state.wobblePhase * 1.4) * (state.wobbleAmp * 0.5);
+
+          // ── Micro-jitter (very subtle noise) ──
+          const jitterX = (Math.sin(elapsed * 7.3 + state.xPhase * 3) * 0.4) * state.jitterScale;
+          const jitterY = (Math.cos(elapsed * 6.1 + state.yPhase * 2.7) * 0.4) * state.jitterScale;
+
+          // ── Compose final transform ──
+          const totalX = xOffset + wobbleX + jitterX;
+          const totalY = yOffset + wobbleY + jitterY;
+
+          el.style.transform = `translate(calc(-50% + ${totalX}px), calc(-50% + ${totalY}px)) rotate(${rotation}deg)`;
+          el.style.opacity = state.opacity;
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+
+      /* ── Handle resize ── */
+      window.addEventListener('resize', () => {
+        const newVw = window.innerWidth;
+        const newVh = window.innerHeight;
+        states.forEach((state, i) => {
+          const layout = layouts[i] || { x: 0.5, y: 0.5 };
+          state.baseX = layout.x * newVw;
+          state.baseY = layout.y * newVh;
+          state.el.style.left = `${state.baseX}px`;
+          state.el.style.top = `${state.baseY}px`;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

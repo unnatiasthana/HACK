@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Inbox</title>
+    <meta name="description" content="Mobile Inbox UI with dark mode and destructive confirmation dialog.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #0F0F0F;
+            color: #fff;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .phone-frame {
+            max-width: 430px;
+            margin: 0 auto;
+            min-height: 100vh;
+            min-height: 100dvh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #0F0F0F;
+        }
+
+        /* ── Header ── */
+        .inbox-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 56px 20px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: rgba(15, 15, 15, 0.82);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .inbox-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #fff;
+        }
+
+        .selected-count {
+            font-size: 13px;
+            font-weight: 500;
+            color: #007AFF;
+            margin-top: 2px;
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .selected-count.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .trash-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .trash-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: rgba(255, 255, 255, 0.25);
+            transition: stroke 0.3s ease;
+        }
+
+        .trash-btn.active {
+            background: rgba(255, 59, 48, 0.15);
+            transition: background 0.3s ease, transform 0s;
+        }
+
+        .trash-btn.active svg {
+            stroke: #FF6961;
+        }
+
+        .trash-btn.active:active {
+            transform: scale(0.9);
+            transition: transform 0.1s ease-in;
+        }
+
+        .trash-btn:not(.active) {
+            cursor: not-allowed;
+        }
+
+        /* ── Email list ── */
+        .email-list {
+            flex: 1;
+            padding-bottom: 40px;
+        }
+
+        .email-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .email-item:active {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .email-item.deleting {
+            animation: slide-out 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes slide-out {
+            0% {
+                max-height: 120px;
+                opacity: 1;
+                transform: translateX(0);
+                padding-top: 16px;
+                padding-bottom: 16px;
+            }
+
+            50% {
+                opacity: 0;
+                transform: translateX(-40px);
+            }
+
+            100% {
+                max-height: 0;
+                opacity: 0;
+                transform: translateX(-40px);
+                padding-top: 0;
+                padding-bottom: 0;
+            }
+        }
+
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .email-item {
+            animation: fade-in-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+
+        .email-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .email-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .email-sender {
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 12px;
+        }
+
+        .email-time {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.3);
+            flex-shrink: 0;
+        }
+
+        .email-subject {
+            font-size: 14px;
+            font-weight: 500;
+            color: #888888;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .email-preview {
+            font-size: 13px;
+            color: #888888;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .email-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.06);
+            margin: 0 20px;
+        }
+
+        /* ── Checkbox ── */
+        .checkbox-wrapper {
+            padding-top: 4px;
+            flex-shrink: 0;
+        }
+
+        .inbox-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .inbox-checkbox:checked {
+            background: #007AFF;
+            border-color: #007AFF;
+        }
+
+        .inbox-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 6px;
+            width: 5px;
+            height: 9px;
+            border: solid #fff;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .inbox-checkbox:active {
+            transform: scale(0.85);
+        }
+
+        /* ── Empty state ── */
+        .empty-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 128px 32px;
+            text-align: center;
+            animation: fade-in-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards;
+        }
+
+        .empty-state.visible {
+            display: flex;
+        }
+
+        .empty-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .empty-icon svg {
+            width: 28px;
+            height: 28px;
+            stroke: rgba(255, 255, 255, 0.2);
+        }
+
+        .empty-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 4px;
+        }
+
+        .empty-desc {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ── Modal overlay ── */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .modal-overlay.visible,
+        .modal-overlay.dismissing {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            backdrop-filter: blur(0px) brightness(1);
+            -webkit-backdrop-filter: blur(0px) brightness(1);
+            background-color: rgba(153, 27, 27, 0);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .modal-overlay.visible .modal-backdrop {
+            backdrop-filter: blur(20px) brightness(0.5);
+            -webkit-backdrop-filter: blur(20px) brightness(0.5);
+            background-color: rgba(153, 27, 27, 0.4);
+        }
+
+        .modal-card {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 320px;
+            background: #FFFFFF;
+            border-radius: 32px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+            transform: scale(0.8);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                opacity 0.25s ease-out;
+        }
+
+        .modal-overlay.visible .modal-card {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .modal-overlay.dismissing .modal-card {
+            transform: scale(0.9);
+            opacity: 0;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.25s ease-in;
+        }
+
+        .modal-body {
+            padding: 32px 28px 24px;
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 8px;
+        }
+
+        .modal-desc {
+            font-size: 14px;
+            color: #888888;
+            line-height: 1.5;
+        }
+
+        .modal-divider {
+            height: 1px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-actions button {
+            width: 100%;
+            padding: 16px;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .modal-actions button:active {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-delete {
+            color: #FF3B30;
+            font-weight: 600 !important;
+        }
+
+        .btn-cancel {
+            color: #000;
+        }
+
+        .btn-action-divider {
+            height: 1px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar {
+            width: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="phone-frame">
+        <!-- Header -->
+        <header class="inbox-header">
+            <div>
+                <h1>Inbox</h1>
+                <div class="selected-count" id="selectedCount">0 selected</div>
+            </div>
+            <button class="trash-btn" id="trashBtn" aria-label="Delete selected">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <line x1="10" y1="11" x2="10" y2="17" />
+                    <line x1="14" y1="11" x2="14" y2="17" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Email List -->
+        <div class="email-list" id="emailList"></div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                    <path
+                        d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                </svg>
+            </div>
+            <div class="empty-title">All clear</div>
+            <div class="empty-desc">No messages in your inbox</div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-backdrop" id="modalBackdrop"></div>
+        <div class="modal-card">
+            <div class="modal-body">
+                <div class="modal-title" id="modalTitle">3 items</div>
+                <div class="modal-desc">Are you sure you want to delete these entries? You can't undo this action.</div>
+            </div>
+            <div class="modal-divider"></div>
+            <div class="modal-actions">
+                <button class="btn-delete" id="btnDelete">Delete</button>
+                <div class="btn-action-divider"></div>
+                <button class="btn-cancel" id="btnCancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ═══════════════════════════════════════════
+           Data
+        ═══════════════════════════════════════════ */
+        const emails = [
+            { id: 1, sender: "Alex Morgan", subject: "Q4 Performance Review", preview: "Hi team, I've attached the final performance metrics for Q4. Please review before our meeting on Friday and come prepared with your thoughts...", time: "9:41 AM" },
+            { id: 2, sender: "Stripe Notifications", subject: "Payment of $2,400.00 received", preview: "A payment of $2,400.00 USD was successfully processed for invoice INV-2024-0847. The funds will be available in your account within...", time: "8:12 AM" },
+            { id: 3, sender: "Jamie Chen", subject: "Design system update — v3.2", preview: "Hey! Just pushed the new token structure to Figma. The spacing scale has been simplified and we've added semantic color aliases...", time: "Yesterday" },
+            { id: 4, sender: "GitHub", subject: "[orbit-ui] PR #214 merged", preview: "Your pull request 'feat: add motion presets for modal transitions' has been successfully merged into main by @davisk...", time: "Yesterday" },
+            { id: 5, sender: "Linear", subject: "3 issues assigned to you", preview: "You've been assigned ENG-891: Refactor auth middleware, ENG-892: Add rate limiting to API endpoints, and ENG-893: Update SDK...", time: "Mon" },
+        ];
+
+        /* ═══════════════════════════════════════════
+           State
+        ═══════════════════════════════════════════ */
+        let liveEmails = [...emails];
+        const checked = new Set([1, 2, 3]);
+
+        /* ═══════════════════════════════════════════
+           DOM references
+        ═══════════════════════════════════════════ */
+        const emailList = document.getElementById('emailList');
+        const trashBtn = document.getElementById('trashBtn');
+        const selectedCount = document.getElementById('selectedCount');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnDelete = document.getElementById('btnDelete');
+        const btnCancel = document.getElementById('btnCancel');
+        const modalBackdrop = document.getElementById('modalBackdrop');
+        const emptyState = document.getElementById('emptyState');
+
+        /* ═══════════════════════════════════════════
+           Render
+        ═══════════════════════════════════════════ */
+        function renderEmails() {
+            emailList.innerHTML = '';
+
+            liveEmails.forEach((email, i) => {
+                const item = document.createElement('div');
+                item.className = 'email-item';
+                item.style.animationDelay = `${i * 50}ms`;
+                item.dataset.id = email.id;
+
+                item.innerHTML = `
+          <div class="email-content">
+            <div class="email-top-row">
+              <span class="email-sender">${email.sender}</span>
+              <span class="email-time">${email.time}</span>
+            </div>
+            <div class="email-subject">${email.subject}</div>
+            <div class="email-preview">${email.preview}</div>
+          </div>
+          <div class="checkbox-wrapper">
+            <input type="checkbox" class="inbox-checkbox" data-id="${email.id}" ${checked.has(email.id) ? 'checked' : ''}>
+          </div>
+        `;
+
+                /* Toggle on row click */
+                item.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('inbox-checkbox')) return;
+                    const cb = item.querySelector('.inbox-checkbox');
+                    cb.checked = !cb.checked;
+                    toggleCheck(email.id);
+                });
+
+                /* Toggle on checkbox click */
+                const cb = item.querySelector('.inbox-checkbox');
+                cb.addEventListener('change', () => toggleCheck(email.id));
+
+                emailList.appendChild(item);
+
+                /* Divider (not after last) */
+                if (i < liveEmails.length - 1) {
+                    const div = document.createElement('div');
+                    div.className = 'email-divider';
+                    emailList.appendChild(div);
+                }
+            });
+
+            emptyState.classList.toggle('visible', liveEmails.length === 0);
+        }
+
+        /* ═══════════════════════════════════════════
+           Checkbox logic
+        ═══════════════════════════════════════════ */
+        function toggleCheck(id) {
+            if (checked.has(id)) checked.delete(id);
+            else checked.add(id);
+            updateTrashState();
+        }
+
+        function updateTrashState() {
+            const count = checked.size;
+            trashBtn.classList.toggle('active', count > 0);
+            selectedCount.textContent = `${count} selected`;
+            selectedCount.classList.toggle('visible', count > 0);
+        }
+
+        /* ═══════════════════════════════════════════
+           Trash / Modal
+        ═══════════════════════════════════════════ */
+        trashBtn.addEventListener('click', () => {
+            if (checked.size === 0) return;
+            const count = checked.size;
+            modalTitle.textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
+            modalOverlay.classList.add('visible');
+        });
+
+        btnCancel.addEventListener('click', closeModal);
+        modalBackdrop.addEventListener('click', closeModal);
+
+        function closeModal() {
+            modalOverlay.classList.add('dismissing');
+            modalOverlay.classList.remove('visible');
+            setTimeout(() => {
+                modalOverlay.classList.remove('dismissing');
+            }, 500);
+        }
+
+        btnDelete.addEventListener('click', () => {
+            /* Animate out checked items */
+            const items = emailList.querySelectorAll('.email-item');
+            let delay = 0;
+
+            items.forEach(item => {
+                const id = parseInt(item.dataset.id);
+                if (checked.has(id)) {
+                    item.style.animationDelay = `${delay}ms`;
+                    item.classList.add('deleting');
+                    delay += 60;
+                }
+            });
+
+            /* Close modal */
+            closeModal();
+
+            /* After animation, remove from data and re-render */
+            setTimeout(() => {
+                liveEmails = liveEmails.filter(e => !checked.has(e.id));
+                checked.clear();
+                updateTrashState();
+                renderEmails();
+            }, delay + 400);
+        });
+
+        /* ═══════════════════════════════════════════
+           Init
+        ═══════════════════════════════════════════ */
+        renderEmails();
+        updateTrashState();
+    </script>
+</body>
+
+</html>
